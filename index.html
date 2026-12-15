@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Bedstead Gallery</title>
+<meta name="claude:search" content="An in-store bed frame catalogue for browsing on tablets and laptops. Shoppers pick a bed size, browse frames that are in stock, compare the frame-only price with the lower price when bought with a mattress, and build an order with delivery details that is sent to the store to process. Warm, gallery-style product cards with photos, dimensions and descriptions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#F6F3EE,#17140F);--card:light-dark(#FFFFFF,#211D17);--ink:light-dark(#262019,#F1ECE4);--muted:light-dark(#6F6356,#B5AA9C);
+ --line:light-dark(#E5DFD6,#3A332A);--brass:light-dark(#8C6D38,#D2B27A);--pine:light-dark(#2F5D4C,#7FC2A6);--pinebg:light-dark(#2F5D4C,#24493B);
+ --pinetint:light-dark(#E4EFE9,#1F3029);--rust:light-dark(#9A3F2B,#E08A74);--photo:#FFFFFF;
+ --shadow:0 1px 2px rgba(38,32,25,.06),0 8px 28px rgba(38,32,25,.08)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:90px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:500;margin:0;line-height:1.08}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+.hide{display:none!important}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+
+header{position:sticky;top:0;z-index:40;background:var(--card);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:14px;padding-block:10px;flex-wrap:wrap}
+.brand{background:none;border:0;padding:4px 0;text-align:left;margin-right:auto}
+.brand b{display:block;font-family:Fraunces,Georgia,serif;font-size:22px;font-weight:600}
+.brand small{font-size:12.5px;color:var(--muted)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 14px;min-height:44px;font-size:14.5px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.cartbtn{display:flex;align-items:center;gap:8px;border:0;background:var(--pinebg);color:#F2F7F4;border-radius:999px;padding:10px 16px;min-height:44px;font-weight:700}
+.cartbtn span{background:#F2F7F4;color:#24493B;border-radius:999px;min-width:22px;padding:0 6px;font-size:13px;text-align:center}
+
+.hero{background:var(--pinebg);color:#F2F7F4}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center;padding-block:34px}
+.hero h1{font-size:clamp(32px,4.6vw,50px);line-height:1.04;max-width:16ch}
+.hero p{max-width:52ch;opacity:.9;margin:14px 0 0}
+.ladder{display:flex;align-items:flex-end;gap:8px;height:170px}
+.ladder div{flex:1;background:#F2F7F4;border-radius:8px 8px 3px 3px;display:flex;align-items:flex-start;justify-content:center;padding-top:8px;color:#24493B;font-weight:700;font-size:15px}
+.ladder-cap{font-size:13.5px;opacity:.85;margin-top:8px}
+@media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.ladder{height:110px}}
+
+.gate{padding-block:34px 50px}
+.gate h2{font-size:clamp(28px,3.4vw,38px);margin-bottom:6px}
+.gate>.wrap>p{color:var(--muted);margin:0 0 22px}
+.sizes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.sizecard{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:4px;min-height:44px;transition:box-shadow .18s,transform .18s}
+.sizecard:hover{box-shadow:var(--shadow);transform:translateY(-2px)}
+.sizecard .dim{font-size:13px;color:var(--brass);font-weight:700}
+.sizecard .nm{font-family:Fraunces,Georgia,serif;font-size:26px}
+.sizecard .ct{font-size:14px;color:var(--muted)}
+.sizecard .from{margin-top:10px;font-weight:700;color:var(--pine)}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:22px}
+.info div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-size:14.5px;color:var(--muted)}
+.info b{color:var(--ink);display:block;font-size:15.5px;margin-bottom:2px}
+
+.crumb{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding-top:22px}
+.crumb h2{font-size:32px}
+.link{border:0;background:none;color:var(--brass);font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:10px 0;min-height:44px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding-block:14px}
+.filters select,.filters input{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px}
+.filters input{width:200px}
+.count{margin-left:auto;color:var(--muted);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;padding-bottom:60px}
+.cardp{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;text-align:left;padding:0;transition:box-shadow .18s,transform .18s}
+.cardp:hover{box-shadow:var(--shadow);transform:translateY(-2px)}
+.ph{aspect-ratio:4/3;background:var(--photo);position:relative;display:flex;align-items:center;justify-content:center}
+.ph img{width:100%;height:100%;object-fit:contain;padding:10px}
+.badge{position:absolute;top:10px;left:10px;background:var(--pinebg);color:#F2F7F4;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px}
+.badge.wg{left:auto;right:10px;background:#262019}
+.cb{padding:13px 15px 15px;display:flex;flex-direction:column;gap:6px;flex:1}
+.cb .nm{font-family:Fraunces,Georgia,serif;font-size:18px;line-height:1.25}
+.cb .sub{font-size:13.5px;color:var(--muted)}
+.cb .pr{margin-top:auto;padding-top:6px}
+.with{font-size:22px;font-weight:700;color:var(--pine);font-variant-numeric:tabular-nums}
+.with small{font-size:13px;font-weight:600}
+.alone{font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.empty{text-align:center;color:var(--muted);padding:60px 0}
+
+.ovl{position:fixed;inset:0;background:rgba(23,20,15,.5);z-index:60;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:20px 10px}
+.ovl.open{display:flex}
+.modal{background:var(--card);border-radius:18px;max-width:980px;width:100%;margin:auto 0;overflow:hidden;position:relative}
+.x{position:absolute;right:12px;top:12px;border:0;background:var(--ink);color:var(--card);width:44px;height:44px;border-radius:999px;font-size:20px;z-index:2}
+.mtop{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+@media(max-width:760px){.mtop{grid-template-columns:1fr}}
+.mimg{background:var(--photo);display:flex;align-items:center;justify-content:center;min-height:280px}
+.mimg img{width:100%;max-height:480px;object-fit:contain;padding:16px}
+.minfo{padding:24px;display:flex;flex-direction:column;gap:14px}
+.minfo h2{font-size:28px;padding-right:44px}
+.msub{color:var(--muted);font-size:14.5px}
+.szs{display:flex;gap:8px;flex-wrap:wrap}
+.szs button{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;min-height:44px;font-weight:600;font-size:14.5px}
+.szs button.on{border-color:var(--ink);background:var(--bg)}
+.opt{display:flex;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
+.opt input{width:20px;height:20px;accent-color:var(--pinebg)}
+.opt.on{border-color:var(--pine);background:var(--pinetint)}
+.opt .t{flex:1}
+.opt .t b{display:block}
+.opt .t span{font-size:13.5px;color:var(--muted)}
+.opt .p{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.opt.on .p{color:var(--pine)}
+.primary{border:0;background:var(--pinebg);color:#F2F7F4;border-radius:12px;padding:14px 18px;min-height:48px;font-weight:700;font-size:16px}
+.primary:disabled{opacity:.5;cursor:not-allowed}
+.ghost{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:12px 16px;min-height:44px;font-weight:600}
+.note{font-size:13.5px;color:var(--muted)}
+.mbody{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:26px;padding:4px 24px 26px}
+@media(max-width:760px){.mbody{grid-template-columns:1fr}}
+.mbody p{margin:0 0 10px;max-width:68ch}
+.mbody ul{margin:0;padding-left:18px}
+.spec{border-top:2px solid var(--ink)}
+.spec table{width:100%;border-collapse:collapse;font-size:14.5px}
+.spec td{padding:7px 0;border-bottom:1px solid var(--line)}
+.spec td:first-child{color:var(--muted)}
+.added{color:var(--pine);font-weight:700}
+
+.order{padding-block:24px 60px}
+.order h2{font-size:34px;margin-bottom:4px}
+.ocols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;margin-top:18px;align-items:start}
+@media(max-width:900px){.ocols{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.panel h3{font-size:21px;margin-bottom:10px}
+.line{display:grid;grid-template-columns:88px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.line:last-of-type{border-bottom:0}
+.line img{width:88px;height:70px;object-fit:contain;background:var(--photo);border-radius:8px}
+.line .nm{font-weight:700}
+.line .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.line select,.line input{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px;min-height:44px;font-size:16px}
+.line .amt{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
+.warn{color:var(--rust);font-weight:600;font-size:14px}
+.tot{display:flex;justify-content:space-between;padding:6px 0;font-variant-numeric:tabular-nums}
+.tot.big{font-size:20px;font-weight:700;border-top:2px solid var(--ink);margin-top:6px;padding-top:10px}
+.tot.save{color:var(--pine);font-weight:600}
+form .f{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+form label{font-size:14px;font-weight:600}
+form input,form select,form textarea{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px}
+form .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:520px){form .two{grid-template-columns:1fr}}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:8px 0 14px}
+.chk input{width:22px;height:22px;flex:none}
+.err{color:var(--rust);font-size:13.5px;font-weight:600}
+.done{border:2px solid var(--pine);background:var(--pinetint);border-radius:16px;padding:18px;margin-top:18px}
+.done pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13.5px;max-height:320px;overflow:auto}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+footer{border-top:1px solid var(--line);background:var(--card)}
+footer .wrap{padding-block:20px;font-size:13.5px;color:var(--muted);max-width:1240px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <button class="brand" id="home"><b>The Bedstead Gallery</b><small>Bed frames at Emma Sleep Guildford</small></button>
+  <nav class="seg" id="seg" aria-label="Bed size"></nav>
+  <button class="cartbtn" id="cartBtn">Your order <span id="cartN">0</span></button>
+</div></header>
+
+<main id="app">
+<section id="vHome">
+  <div class="hero"><div class="wrap">
+    <div>
+      <h1>Buy your frame with an Emma mattress and save up to 35%</h1>
+      <p>Every frame here is in stock with our supplier today. The green price is what you pay when you buy the frame with an Emma mattress of the same size. You can also buy the frame on its own.</p>
+    </div>
+    <div>
+      <div class="ladder" id="ladder"></div>
+      <div class="ladder-cap">Savings on the frame, by bed. The biggest savings are on our Willis &amp; Gambier beds and on super king frames.</div>
+    </div>
+  </div></div>
+  <div class="gate"><div class="wrap">
+    <h2>Which size are you after?</h2>
+    <p>Choose a size and you will only see frames that come in it and can be delivered.</p>
+    <div class="sizes" id="sizes"></div>
+    <div class="info">
+      <div><b>Delivery £60 per frame</b>Flat rate to your home, wherever you are in mainland England and Wales.</div>
+      <div><b>How to buy</b>Add frames to your order, fill in your delivery details and send it to the store. We confirm stock and take payment in store or by a secure payment link.</div>
+      <div><b>The mattress price</b>Applies when the frame and an Emma mattress of the same size are bought together.</div>
+    </div>
+  </div></div>
+</section>
+
+<section id="vBrowse" class="hide"><div class="wrap">
+  <div class="crumb"><h2 id="crumb"></h2><button class="link" id="back">Change size</button></div>
+  <div class="filters">
+    <input id="q" type="search" placeholder="Search frames" aria-label="Search frames">
+    <select id="fStyle" aria-label="Style"></select>
+    <select id="fColour" aria-label="Colour"></select>
+    <select id="fMat" aria-label="Material"></select>
+    <select id="fSort" aria-label="Sort"><option value="lo">Price, low to high</option><option value="hi">Price, high to low</option><option value="save">Biggest saving</option><option value="az">A to Z</option></select>
+    <button class="link" id="reset">Reset</button>
+    <span class="count" id="count"></span>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="empty hide" id="empty">No frames match those filters. Clear a filter, or ask a member of the team.</div>
+</div></section>
+
+<section id="vOrder" class="hide order"><div class="wrap">
+  <button class="link" id="keep">Keep browsing</button>
+  <h2>Your order</h2>
+  <p class="note">Nothing is charged here. The store checks stock, confirms your order and takes payment.</p>
+  <div class="ocols">
+    <div>
+      <div class="panel"><h3>Frames</h3><div id="lines"></div>
+        <div id="totals"></div></div>
+    </div>
+    <div class="panel">
+      <h3>Delivery details</h3>
+      <form id="form" novalidate>
+        <div class="two"><div class="f"><label for="fn">Full name</label><input id="fn" autocomplete="name" required></div>
+        <div class="f"><label for="ph">Phone</label><input id="ph" type="tel" autocomplete="tel" required></div></div>
+        <div class="f"><label for="em">Email</label><input id="em" type="email" autocomplete="email" required></div>
+        <div class="f"><label for="a1">Address</label><input id="a1" autocomplete="address-line1" required></div>
+        <div class="f"><input id="a2" autocomplete="address-line2" aria-label="Address line 2" placeholder="Address line 2 (optional)"></div>
+        <div class="two"><div class="f"><label for="tw">Town</label><input id="tw" autocomplete="address-level2" required></div>
+        <div class="f"><label for="pc">Postcode</label><input id="pc" autocomplete="postal-code" required></div></div>
+        <div class="two"><div class="f"><label for="dd">Earliest delivery date</label><input id="dd" type="date"></div>
+        <div class="f"><label for="st">Served by (staff)</label><input id="st" placeholder="Optional"></div></div>
+        <div class="f"><label for="nt">Access notes or questions</label><textarea id="nt" rows="3" placeholder="Stairs, parking, preferred days..."></textarea></div>
+        <label class="chk"><input type="checkbox" id="ok" required><span>I agree that Emma Sleep Guildford can contact me about this order. Prices are held for 7 days and the order is confirmed once the store has checked stock and taken payment.</span></label>
+        <div class="err" id="ferr"></div>
+        <button class="primary" type="submit" id="send">Send order to the store</button>
+      </form>
+      <div id="done" class="hide"></div>
+    </div>
+  </div>
+</div></section>
+</main>
+
+<div class="ovl" id="ovl"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mName"><button class="x" id="mx" aria-label="Close">&times;</button><div id="mc"></div></div></div>
+
+<footer><div class="wrap">
+  <p id="stockNote">Loading the range...</p>
+  <p>Prices include VAT. Frame delivery is £60 per frame to mainland England and Wales, kerbside, not assembled. The mattress price applies when the frame is bought together with an Emma mattress of the same size in the same order; it does not apply with a mattress of a different size. Frames are made by Birlea Furniture, including the Willis &amp; Gambier collection, and are delivered by our supplier usually within 7 to 14 working days. Emma Sleep Guildford, 69-71 North Street, Guildford. Telephone 01483 338209.</p>
+</div></footer>
+
+<script>
+{
+/* ---- settings: change these, nothing else ---- */
+const CONFIG = {
+  storeEmail: "sales@emmasleep-guildford.co.uk", // where orders are sent
+  orderEndpoint: "",       // optional form service URL (Formspree, Web3Forms). Works when hosted outside Claude.
+  deliveryFee: 60,         // per frame, inc VAT
+  storePhone: "01483 338209"
+};
+const SIZES=[
+ {k:"Single",d:"90 × 190 cm",id:"single"},{k:"Small Double",d:"120 × 190 cm",id:"small-double"},
+ {k:"Double",d:"135 × 190 cm",id:"double"},{k:"King",d:"150 × 200 cm",id:"king"},{k:"Super King",d:"180 × 200 cm",id:"super-king"}];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const gbp=n=>"£"+Number(n).toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2});
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let CAT=[],AV={},checked=null;
+const st={size:null,q:"",style:"",colour:"",mat:"",sort:"lo"};
+let cart=store.get("bg-cart",[]);
+
+const avail=s=>AV[s.sku]===true;
+const sizesOf=(g)=>g.sizes.filter(avail);
+const live=()=>CAT.filter(g=>sizesOf(g).length);
+
+function load(){
+  Promise.all([fetch("catalogue.json").then(r=>r.json()),fetch("stock.json").then(r=>r.json())]).then(([c,s])=>{
+    CAT=c;AV=s.available||{};checked=s.checked;
+    const n=live().reduce((a,g)=>a+sizesOf(g).length,0);
+    const d=checked?new Date(checked):null;
+    $("stockNote").textContent=`Showing ${live().length} frames in ${n} sizes that our supplier has in stock`+(d?`, checked ${d.toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}.`:".")+" Sold-out frames are hidden. Stock moves daily, so the store confirms before taking payment.";
+    renderHome();route();renderCartN();
+  }).catch(()=>{$("stockNote").textContent="The range could not be loaded. Please ask a member of the team.";});
+}
+
+function renderHome(){
+  const tiers=[10,15,20,25,30,35];
+  const cnt={};live().forEach(g=>sizesOf(g).forEach(s=>cnt[s.disc]=(cnt[s.disc]||0)+1));
+  $("ladder").innerHTML=tiers.map(t=>`<div style="height:${20+t*2}%" title="${cnt[t]||0} frames">${t}%</div>`).join("");
+  $("seg").innerHTML=SIZES.map(s=>`<button data-s="${s.id}" class="${st.size===s.k?"on":""}">${s.k}</button>`).join("");
+  $("sizes").innerHTML=SIZES.map(s=>{
+    const set=live().map(g=>g.sizes.find(x=>x.size===s.k&&avail(x))).filter(Boolean);
+    const from=set.length?Math.min(...set.map(x=>x.bundle)):null;
+    return `<button class="sizecard" data-s="${s.id}"><span class="dim">${s.d}</span><span class="nm">${s.k}</span><span class="ct">${set.length} frames in stock</span>${from?`<span class="from">With a mattress from ${gbp(from)}</span>`:""}</button>`}).join("");
+}
+
+function opts(el,label,vals,cur){el.innerHTML=`<option value="">${label}</option>`+vals.map(v=>`<option ${v===cur?"selected":""}>${esc(v)}</option>`).join("");}
+function renderBrowse(){
+  const S=SIZES.find(s=>s.k===st.size);
+  $("crumb").textContent=`${S.k} frames, ${S.d}`;
+  const base=live().filter(g=>g.sizes.some(x=>x.size===st.size&&avail(x)));
+  const uniq=f=>[...new Set(base.map(f).filter(Boolean))].sort();
+  opts($("fStyle"),"All styles",uniq(g=>g.style),st.style);opts($("fColour"),"All colours",uniq(g=>g.colour),st.colour);opts($("fMat"),"All materials",uniq(g=>g.material),st.mat);
+  $("fSort").value=st.sort;$("q").value=st.q;
+  const q=st.q.trim().toLowerCase();
+  let L=base.filter(g=>(!st.style||g.style===st.style)&&(!st.colour||g.colour===st.colour)&&(!st.mat||g.material===st.mat)&&(!q||g.name.toLowerCase().includes(q)))
+   .map(g=>({g,s:g.sizes.find(x=>x.size===st.size)}));
+  const so={lo:(a,b)=>a.s.bundle-b.s.bundle,hi:(a,b)=>b.s.bundle-a.s.bundle,save:(a,b)=>(b.s.rrp-b.s.bundle)-(a.s.rrp-a.s.bundle),az:(a,b)=>a.g.name.localeCompare(b.g.name)};
+  L.sort(so[st.sort]);
+  $("count").textContent=`${L.length} of ${base.length} frames`;
+  $("empty").classList.toggle("hide",L.length>0);
+  $("grid").innerHTML=L.map(({g,s})=>`<button class="cardp" data-g="${esc(g.id)}">
+    <div class="ph">${s.img||g.img?`<img loading="lazy" src="${esc(s.img||g.img)}" alt="">`:""}${s.disc?`<span class="badge">Save ${s.disc}%</span>`:""}${g.wg?`<span class="badge wg">Willis &amp; Gambier</span>`:""}</div>
+    <div class="cb"><span class="nm">${esc(g.name)}</span><span class="sub">${esc([g.colour,g.material,g.style].filter(Boolean).join(" · "))}</span>
+    <div class="pr">${s.disc?`<div class="with">${gbp(s.bundle)} <small>with an Emma mattress</small></div><div class="alone">Frame only ${gbp(s.rrp)}</div>`:`<div class="with" style="color:inherit">${gbp(s.rrp)}</div><div class="alone">Same price with or without a mattress</div>`}</div></div></button>`).join("");
+}
+
+let M={g:null,s:null,bundle:true};
+function openModal(id,size){
+  const g=CAT.find(x=>x.id===id);if(!g)return;
+  const av=sizesOf(g);M.g=g;M.s=av.find(x=>x.size===(size||st.size))||av[0];M.bundle=true;renderModal();
+  $("ovl").classList.add("open");document.body.style.overflow="hidden";$("mx").focus();
+}
+function renderModal(){
+  const {g,s}=M;const av=sizesOf(g);const save=s.rrp-s.bundle;
+  const dims=s.dims?`<tr><td>Width</td><td>${esc(s.dims[0])}</td></tr><tr><td>Length</td><td>${esc(s.dims[1])}</td></tr><tr><td>Height</td><td>${esc(s.dims[2])}</td></tr>`:"";
+  $("mc").innerHTML=`<div class="mtop"><div class="mimg">${s.img||g.img?`<img src="${esc(s.img||g.img)}" alt="${esc(g.name)}">`:""}</div>
+  <div class="minfo"><h2 id="mName">${esc(g.name)}</h2><div class="msub">${esc([g.colour,g.material,g.style].filter(Boolean).join(" · "))}</div>
+  <div class="szs" role="group" aria-label="Size">${av.map(x=>`<button data-sz="${esc(x.size)}" class="${x===s?"on":""}">${esc(x.size)}</button>`).join("")}</div>
+  ${s.disc?`<label class="opt ${M.bundle?"on":""}"><input type="radio" name="bo" value="1" ${M.bundle?"checked":""}><span class="t"><b>With an Emma ${esc(s.size.toLowerCase())} mattress</b><span>You save ${gbp(save)} (${s.disc}%) on the frame</span></span><span class="p">${gbp(s.bundle)}</span></label>`:""}
+  <label class="opt ${M.bundle&&s.disc?"":"on"}"><input type="radio" name="bo" value="0" ${M.bundle&&s.disc?"":"checked"}><span class="t"><b>Frame only</b><span>${s.disc?"No mattress needed":"This frame has no mattress saving"}</span></span><span class="p">${gbp(s.rrp)}</span></label>
+  <button class="primary" id="add">Add to order</button><span class="note" id="addMsg">Plus £${CONFIG.deliveryFee} delivery. The mattress itself is priced separately.</span></div></div>
+  <div class="mbody"><div>${g.desc.map(p=>`<p>${esc(p)}</p>`).join("")}${g.bullets.length?`<ul>${g.bullets.map(b=>`<li>${esc(b)}</li>`).join("")}</ul>`:""}</div>
+  <div class="spec"><table><tr><td>Size</td><td>${esc(s.size)}</td></tr>${dims}${s.boxes?`<tr><td>Boxes</td><td>${esc(s.boxes)}</td></tr>`:""}${g.facts.map(f=>`<tr><td colspan="2">${esc(f)}</td></tr>`).join("")}<tr><td>Product code</td><td>${esc(s.sku)}</td></tr></table></div></div>`;
+}
+function closeModal(){$("ovl").classList.remove("open");document.body.style.overflow="";}
+
+function find(sku){for(const g of CAT)for(const s of g.sizes)if(s.sku===sku)return {g,s};return null}
+function renderCartN(){$("cartN").textContent=cart.length;}
+function save(){store.set("bg-cart",cart);renderCartN();}
+function totals(){let fr=0,sv=0;cart.forEach(l=>{const x=find(l.sku);if(!x)return;fr+=l.bundle?x.s.bundle:x.s.rrp;if(l.bundle)sv+=x.s.rrp-x.s.bundle});return {fr,sv,del:cart.length*CONFIG.deliveryFee}}
+function renderOrder(){
+  if(!cart.length){$("lines").innerHTML=`<p class="note">Your order is empty. Choose a size to start browsing.</p>`;$("totals").innerHTML="";return}
+  $("lines").innerHTML=cart.map((l,i)=>{const x=find(l.sku);if(!x)return"";const {g,s}=x;const out=!avail(s);
+    return `<div class="line"><img src="${esc(s.img||g.img||"")}" alt=""><div><div class="nm">${esc(g.name)}</div><div class="note">${esc(s.size)} · ${esc(s.sku)}</div>
+    ${out?`<div class="warn">This size has just sold out at our supplier. Please remove it or ask the team.</div>`:""}
+    <div class="row">${s.disc?`<select data-i="${i}" class="lb" aria-label="Price option"><option value="1" ${l.bundle?"selected":""}>With an Emma mattress (save ${s.disc}%)</option><option value="0" ${l.bundle?"":"selected"}>Frame only</option></select>`:`<span class="note">Frame only</span>`}
+    ${l.bundle?`<input data-i="${i}" class="lm" placeholder="Which Emma mattress?" value="${esc(l.mattress||"")}" aria-label="Emma mattress for this frame">`:""}
+    <span class="amt">${gbp(l.bundle?s.bundle:s.rrp)}</span><button class="link" data-rm="${i}">Remove</button></div></div></div>`}).join("");
+  const t=totals();
+  $("totals").innerHTML=`<div class="tot"><span>Frames</span><span>${gbp(t.fr)}</span></div><div class="tot"><span>Delivery (${cart.length} × £${CONFIG.deliveryFee})</span><span>${gbp(t.del)}</span></div>
+  ${t.sv?`<div class="tot save"><span>Your saving with Emma mattresses</span><span>${gbp(t.sv)}</span></div>`:""}<div class="tot big"><span>Total for frames</span><span>${gbp(t.fr+t.del)}</span></div><p class="note">Your Emma mattress is priced and paid for separately in store.</p>`;
+}
+function orderText(ref,c){
+  const t=totals();
+  const L=cart.map((l,i)=>{const {g,s}=find(l.sku);return `${i+1}. ${g.name} | ${s.size} | ${s.sku}\n   ${l.bundle?`With Emma mattress (${s.disc}% off): ${gbp(s.bundle)} (frame-only ${gbp(s.rrp)}). Mattress: ${l.mattress||"not stated"}`:`Frame only: ${gbp(s.rrp)}`}${avail(s)?"":"\n   WARNING: showed as sold out when sent"}`}).join("\n");
+  return `Bedstead Gallery order ${ref}\nSent ${new Date().toLocaleString("en-GB")}\n\nCUSTOMER\n${c.fn}\n${c.ph}\n${c.em}\n${[c.a1,c.a2,c.tw,c.pc].filter(Boolean).join(", ")}\nEarliest delivery: ${c.dd||"not given"}\nServed by: ${c.st||"not given"}\nNotes: ${c.nt||"none"}\n\nFRAMES\n${L}\n\nFrames ${gbp(t.fr)}\nDelivery ${cart.length} x £${CONFIG.deliveryFee} = ${gbp(t.del)}\nTOTAL ${gbp(t.fr+t.del)} (inc VAT, mattress not included)\n\nStock last checked: ${checked||"unknown"}. Confirm stock at Birlea before taking payment.`;
+}
+function submit(e){
+  e.preventDefault();
+  const c={};["fn","ph","em","a1","a2","tw","pc","dd","st","nt"].forEach(k=>c[k]=$(k).value.trim());
+  const miss=[["fn","name"],["ph","phone"],["em","email"],["a1","address"],["tw","town"],["pc","postcode"]].filter(([k])=>!c[k]).map(x=>x[1]);
+  if(!cart.length)return $("ferr").textContent="Add at least one frame first.";
+  if(miss.length)return $("ferr").textContent="Please add your "+miss.join(", ")+".";
+  if(!/^\S+@\S+\.\S+$/.test(c.em))return $("ferr").textContent="Please check the email address.";
+  if(!$("ok").checked)return $("ferr").textContent="Please tick the box to agree we can contact you.";
+  $("ferr").textContent="";
+  const d=new Date();const ref="BG-"+String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+Math.random().toString(36).slice(2,6).toUpperCase();
+  const body=orderText(ref,c);const subj=`Bedstead Gallery order ${ref} - ${c.fn}`;
+  const showManual=(why)=>{
+    const mail=`mailto:${encodeURIComponent(CONFIG.storeEmail)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+    $("done").innerHTML=`<div class="done"><h3>Order ${esc(ref)} is ready to send</h3><p>${esc(why)} Open it in email and press send, or copy it and pass it to a member of the team.</p>
+    <div class="btns"><a class="primary" style="text-decoration:none;display:inline-flex;align-items:center" href="${esc(mail)}">Open in email</a><button class="ghost" id="cp">Copy order</button><button class="ghost" id="newo">Start a new order</button></div>
+    ${CONFIG.storeEmail?`<p class="note">Store email: ${esc(CONFIG.storeEmail)}</p>`:""}<p class="note">If email does not open, call the store on ${esc(CONFIG.storePhone)}.</p><pre>${esc(body)}</pre></div>`;
+    $("done").classList.remove("hide");$("form").classList.add("hide");
+    $("cp").onclick=()=>navigator.clipboard.writeText(body).then(()=>$("cp").textContent="Copied",()=>$("cp").textContent="Copy failed, select the text below");
+    $("newo").onclick=()=>{cart=[];save();$("form").reset();$("form").classList.remove("hide");$("done").classList.add("hide");location.hash="";};
+  };
+  if(CONFIG.orderEndpoint){
+    $("send").disabled=true;$("send").textContent="Sending...";
+    fetch(CONFIG.orderEndpoint,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_subject:subj,reference:ref,email:c.em,name:c.fn,message:body})})
+     .then(r=>{if(!r.ok)throw 0;$("done").innerHTML=`<div class="done"><h3>Thank you. Order ${esc(ref)} has been sent to the store.</h3><p>We will check stock and contact you to take payment. Keep this reference.</p></div>`;$("done").classList.remove("hide");$("form").classList.add("hide");cart=[];save();renderOrder();})
+     .catch(()=>showManual("We could not send it automatically."))
+     .finally(()=>{$("send").disabled=false;$("send").textContent="Send order to the store";});
+  } else showManual("Your order is written up below.");
+}
+
+function route(){
+  const h=location.hash.slice(1);
+  const S=SIZES.find(s=>s.id===h);
+  $("vHome").classList.toggle("hide",!!(S||h==="order"));$("vBrowse").classList.toggle("hide",!S);$("vOrder").classList.toggle("hide",h!=="order");
+  st.size=S?S.k:null;
+  document.querySelectorAll("#seg button").forEach(b=>b.classList.toggle("on",b.dataset.s===h));
+  if(S)renderBrowse();if(h==="order")renderOrder();
+  window.scrollTo(0,0);
+}
+
+document.addEventListener("click",e=>{
+  const sb=e.target.closest("[data-s]");if(sb){location.hash=sb.dataset.s;return}
+  const card=e.target.closest(".cardp");if(card){openModal(card.dataset.g);return}
+  const sz=e.target.closest("[data-sz]");if(sz){M.s=sizesOf(M.g).find(x=>x.size===sz.dataset.sz);renderModal();return}
+  if(e.target.id==="add"){cart.push({sku:M.s.sku,bundle:M.bundle&&M.s.disc>0,mattress:""});save();$("addMsg").innerHTML=`<span class="added">Added.</span> <button class="link" id="goOrder">View your order</button>`;return}
+  if(e.target.id==="goOrder"){closeModal();location.hash="order";return}
+  const rm=e.target.closest("[data-rm]");if(rm){cart.splice(+rm.dataset.rm,1);save();renderOrder();return}
+});
+document.addEventListener("change",e=>{
+  if(e.target.name==="bo"){M.bundle=e.target.value==="1";renderModal();}
+  if(e.target.classList.contains("lb")){cart[+e.target.dataset.i].bundle=e.target.value==="1";save();renderOrder();}
+  if(e.target.classList.contains("lm")){cart[+e.target.dataset.i].mattress=e.target.value;save();}
+});
+$("home").onclick=()=>{location.hash="";};
+$("back").onclick=()=>{location.hash="";};
+$("keep").onclick=()=>{history.length>1?history.back():(location.hash="")};
+$("cartBtn").onclick=()=>{location.hash="order";};
+$("mx").onclick=closeModal;
+$("ovl").addEventListener("click",e=>{if(e.target.id==="ovl")closeModal()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+$("q").addEventListener("input",e=>{st.q=e.target.value;renderBrowse();$("q").focus()});
+[["fStyle","style"],["fColour","colour"],["fMat","mat"],["fSort","sort"]].forEach(([id,k])=>$(id).addEventListener("change",e=>{st[k]=e.target.value;renderBrowse()}));
+$("reset").onclick=()=>{Object.assign(st,{q:"",style:"",colour:"",mat:"",sort:"lo"});renderBrowse()};
+$("form").addEventListener("submit",submit);
+window.addEventListener("hashchange",route);
+load();
+}
+</script>
+</body>
+</html>
