@@ -240,7 +240,9 @@ footer .wrap{padding-block:20px;font-size:13.5px;color:var(--muted);max-width:12
 /* ---- settings: change these, nothing else ---- */
 const CONFIG = {
   storeEmail: "sales@emmasleep-guildford.co.uk", // where orders are sent
-  orderEndpoint: "",       // optional form service URL (Formspree, Web3Forms). Works when hosted outside Claude.
+  orderEndpoint: "https://api.web3forms.com/submit", // Web3Forms: emails each order to the address the access key was made for
+  orderKey: "",            // Web3Forms access key for sales@ (public by design). Leave "" and orders fall back to email/copy.
+  whatsapp: "",            // store WhatsApp number in international form, e.g. "447700900123". Leave "" to hide the WhatsApp button.
   deliveryFee: 60,         // per frame, inc VAT
   storePhone: "01483 338209"
 };
@@ -342,6 +344,7 @@ function orderText(ref,c){
   const L=cart.map((l,i)=>{const {g,s}=find(l.sku);return `${i+1}. ${g.name} | ${s.size} | ${s.sku}\n   ${l.bundle?`With Emma mattress (${s.disc}% off): ${gbp(s.bundle)} (frame-only ${gbp(s.rrp)}). Mattress: ${l.mattress||"not stated"}`:`Frame only: ${gbp(s.rrp)}`}${avail(s)?"":"\n   WARNING: showed as sold out when sent"}`}).join("\n");
   return `Bedstead Gallery order ${ref}\nSent ${new Date().toLocaleString("en-GB")}\n\nCUSTOMER\n${c.fn}\n${c.ph}\n${c.em}\n${[c.a1,c.a2,c.tw,c.pc].filter(Boolean).join(", ")}\nEarliest delivery: ${c.dd||"not given"}\nServed by: ${c.st||"not given"}\nNotes: ${c.nt||"none"}\n\nFRAMES\n${L}\n\nFrames ${gbp(t.fr)}\nDelivery ${cart.length} x £${CONFIG.deliveryFee} = ${gbp(t.del)}\nTOTAL ${gbp(t.fr+t.del)} (inc VAT, mattress not included)\n\nStock last checked: ${checked||"unknown"}. Confirm stock at Birlea before taking payment.`;
 }
+function waBtn(body,cls){if(!CONFIG.whatsapp)return "";const u=`https://wa.me/${CONFIG.whatsapp.replace(/\D/g,"")}?text=${encodeURIComponent(body)}`;return `<a class="${cls||"ghost"}" style="text-decoration:none;display:inline-flex;align-items:center" href="${esc(u)}" target="_blank" rel="noopener">Send on WhatsApp</a>`;}
 function submit(e){
   e.preventDefault();
   const c={};["fn","ph","em","a1","a2","tw","pc","dd","st","nt"].forEach(k=>c[k]=$(k).value.trim());
@@ -356,16 +359,16 @@ function submit(e){
   const showManual=(why)=>{
     const mail=`mailto:${encodeURIComponent(CONFIG.storeEmail)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
     $("done").innerHTML=`<div class="done"><h3>Order ${esc(ref)} is ready to send</h3><p>${esc(why)} Open it in email and press send, or copy it and pass it to a member of the team.</p>
-    <div class="btns"><a class="primary" style="text-decoration:none;display:inline-flex;align-items:center" href="${esc(mail)}">Open in email</a><button class="ghost" id="cp">Copy order</button><button class="ghost" id="newo">Start a new order</button></div>
+    <div class="btns">${waBtn(body,"primary")}<a class="${CONFIG.whatsapp?"ghost":"primary"}" style="text-decoration:none;display:inline-flex;align-items:center" href="${esc(mail)}">Open in email</a><button class="ghost" id="cp">Copy order</button><button class="ghost" id="newo">Start a new order</button></div>
     ${CONFIG.storeEmail?`<p class="note">Store email: ${esc(CONFIG.storeEmail)}</p>`:""}<p class="note">If email does not open, call the store on ${esc(CONFIG.storePhone)}.</p><pre>${esc(body)}</pre></div>`;
     $("done").classList.remove("hide");$("form").classList.add("hide");
     $("cp").onclick=()=>navigator.clipboard.writeText(body).then(()=>$("cp").textContent="Copied",()=>$("cp").textContent="Copy failed, select the text below");
     $("newo").onclick=()=>{cart=[];save();$("form").reset();$("form").classList.remove("hide");$("done").classList.add("hide");location.hash="";};
   };
-  if(CONFIG.orderEndpoint){
+  if(CONFIG.orderEndpoint&&CONFIG.orderKey){
     $("send").disabled=true;$("send").textContent="Sending...";
-    fetch(CONFIG.orderEndpoint,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_subject:subj,reference:ref,email:c.em,name:c.fn,message:body})})
-     .then(r=>{if(!r.ok)throw 0;$("done").innerHTML=`<div class="done"><h3>Thank you. Order ${esc(ref)} has been sent to the store.</h3><p>We will check stock and contact you to take payment. Keep this reference.</p></div>`;$("done").classList.remove("hide");$("form").classList.add("hide");cart=[];save();renderOrder();})
+    fetch(CONFIG.orderEndpoint,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({access_key:CONFIG.orderKey,subject:subj,from_name:"Bedstead Gallery website",botcheck:false,name:c.fn,email:c.em,phone:c.ph,reference:ref,message:body})})
+     .then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{if(String(j.success)!=="true")throw j.message||"not sent";$("done").innerHTML=`<div class="done"><h3>Thank you. Order ${esc(ref)} has been sent to the store.</h3><p>We will reply to ${esc(c.em)} once we have checked stock and arranged payment. Keep this reference.</p><div class="btns"><button class="ghost" id="newo2">Start a new order</button></div></div>`;$("done").classList.remove("hide");$("form").classList.add("hide");cart=[];save();renderOrder();$("newo2").onclick=()=>{$("form").reset();$("form").classList.remove("hide");$("done").classList.add("hide");location.hash="";};})
      .catch(()=>showManual("We could not send it automatically."))
      .finally(()=>{$("send").disabled=false;$("send").textContent="Send order to the store";});
   } else showManual("Your order is written up below.");
