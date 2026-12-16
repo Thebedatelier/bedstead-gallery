@@ -240,7 +240,8 @@ footer .wrap{padding-block:20px;font-size:13.5px;color:var(--muted);max-width:12
 /* ---- settings: change these, nothing else ---- */
 const CONFIG = {
   storeEmail: "sales@emmasleep-guildford.co.uk", // where orders are sent
-  orderEndpoint: "https://formsubmit.co/ajax/sales@emmasleep-guildford.co.uk", // FormSubmit: emails each order to the store, copy to the customer
+  orderEndpoint: "https://api.web3forms.com/submit", // Web3Forms: emails each order to the address the access key was made for
+  orderKey: "",            // Web3Forms access key for sales@ (public by design). Leave "" and orders fall back to email/copy.
   whatsapp: "",            // store WhatsApp number in international form, e.g. "447700900123". Leave "" to hide the WhatsApp button.
   deliveryFee: 60,         // per frame, inc VAT
   storePhone: "01483 338209"
@@ -364,10 +365,10 @@ function submit(e){
     $("cp").onclick=()=>navigator.clipboard.writeText(body).then(()=>$("cp").textContent="Copied",()=>$("cp").textContent="Copy failed, select the text below");
     $("newo").onclick=()=>{cart=[];save();$("form").reset();$("form").classList.remove("hide");$("done").classList.add("hide");location.hash="";};
   };
-  if(CONFIG.orderEndpoint){
+  if(CONFIG.orderEndpoint&&CONFIG.orderKey){
     $("send").disabled=true;$("send").textContent="Sending...";
-    fetch(CONFIG.orderEndpoint,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_subject:subj,_template:"box",_captcha:"false",_replyto:c.em,_cc:c.em,reference:ref,name:c.fn,phone:c.ph,email:c.em,order:body})})
-     .then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{if(String(j.success)!=="true")throw j.message||"not sent";$("done").innerHTML=`<div class="done"><h3>Thank you. Order ${esc(ref)} has been sent to the store.</h3><p>A copy has been emailed to ${esc(c.em)} (check your junk folder if you cannot see it). We will check stock and contact you to take payment. Keep this reference.</p><div class="btns"><button class="ghost" id="newo2">Start a new order</button></div></div>`;$("done").classList.remove("hide");$("form").classList.add("hide");cart=[];save();renderOrder();$("newo2").onclick=()=>{$("form").reset();$("form").classList.remove("hide");$("done").classList.add("hide");location.hash="";};})
+    fetch(CONFIG.orderEndpoint,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({access_key:CONFIG.orderKey,subject:subj,from_name:"Bedstead Gallery website",botcheck:false,name:c.fn,email:c.em,phone:c.ph,reference:ref,message:body})})
+     .then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{if(String(j.success)!=="true")throw j.message||"not sent";$("done").innerHTML=`<div class="done"><h3>Thank you. Order ${esc(ref)} has been sent to the store.</h3><p>We will reply to ${esc(c.em)} once we have checked stock and arranged payment. Keep this reference.</p><div class="btns"><button class="ghost" id="newo2">Start a new order</button></div></div>`;$("done").classList.remove("hide");$("form").classList.add("hide");cart=[];save();renderOrder();$("newo2").onclick=()=>{$("form").reset();$("form").classList.remove("hide");$("done").classList.add("hide");location.hash="";};})
      .catch(()=>showManual("We could not send it automatically."))
      .finally(()=>{$("send").disabled=false;$("send").textContent="Send order to the store";});
   } else showManual("Your order is written up below.");
