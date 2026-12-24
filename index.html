@@ -251,20 +251,23 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const gbp=n=>"£"+Number(n).toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2});
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let CAT=[],AV={},checked=null;
+let CAT=[],AV={},checked=null,checkedBirlea=null;
 const st={size:null,q:"",style:"",colour:"",mat:"",sort:"lo"};
 let cart=store.get("bg-cart",[]);
 
 const avail=s=>AV[s.sku]===true;
 const sizesOf=(g)=>g.sizes.filter(avail);
+// Birlea-only sizes are checked by hand (stock_birlea.json), so they carry their own date
+const day=(d,time)=>new Date(d).toLocaleString("en-GB",{timeZone:"Europe/London",weekday:"short",day:"numeric",month:"short",...(time?{hour:"2-digit",minute:"2-digit"}:{})});
+const checkedOn=s=>s.src==="birlea"?(checkedBirlea?day(checkedBirlea):"Ask the team"):(checked?day(checked,true):"Ask the team");
 const live=()=>CAT.filter(g=>sizesOf(g).length);
 
 function load(){
-  Promise.all([fetch("catalogue.json").then(r=>r.json()),fetch("stock.json").then(r=>r.json())]).then(([c,s])=>{
-    CAT=c;AV=s.available||{};checked=s.checked;
+  Promise.all([fetch("catalogue.json").then(r=>r.json()),fetch("stock.json").then(r=>r.json()),fetch("stock_birlea.json").then(r=>r.ok?r.json():{}).catch(()=>({}))]).then(([c,s,b])=>{
+    CAT=c;AV=s.available||{};checked=s.checked;checkedBirlea=b.checked||null;
     const n=live().reduce((a,g)=>a+sizesOf(g).length,0);
-    const d=checked?new Date(checked):null;
-    $("stockNote").textContent=`Showing ${live().length} frames in ${n} sizes that our supplier has in stock`+(d?`, checked ${d.toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}.`:".")+" Sold-out frames are hidden. Stock moves daily, so the store confirms before taking payment.";
+    const nb=live().reduce((a,g)=>a+sizesOf(g).filter(x=>x.src==="birlea").length,0);
+    $("stockNote").textContent=`Showing ${live().length} frames in ${n} sizes that our supplier has in stock.`+(checked?` ${n-nb} sizes were checked ${day(checked,true)}.`:"")+(nb&&checkedBirlea?` The other ${nb} were last checked ${day(checkedBirlea)}.`:"")+" Sold-out frames are hidden. Stock moves daily, so the store confirms before taking payment.";
     renderHome();route();renderCartN();
   }).catch(()=>{$("stockNote").textContent="The range could not be loaded. Please ask a member of the team.";});
 }
@@ -317,7 +320,7 @@ function renderModal(){
   <label class="opt ${M.bundle&&s.disc?"":"on"}"><input type="radio" name="bo" value="0" ${M.bundle&&s.disc?"":"checked"}><span class="t"><b>Frame only</b><span>${s.disc?"No mattress needed":"This frame has no mattress saving"}</span></span><span class="p">${gbp(s.rrp)}</span></label>
   <button class="primary" id="add">Add to order</button><span class="note" id="addMsg">Plus £${CONFIG.deliveryFee} delivery. The mattress itself is priced separately.</span></div></div>
   <div class="mbody"><div>${g.desc.map(p=>`<p>${esc(p)}</p>`).join("")}${g.bullets.length?`<ul>${g.bullets.map(b=>`<li>${esc(b)}</li>`).join("")}</ul>`:""}</div>
-  <div class="spec"><table><tr><td>Size</td><td>${esc(s.size)}</td></tr>${dims}${s.boxes?`<tr><td>Boxes</td><td>${esc(s.boxes)}</td></tr>`:""}${g.facts.map(f=>`<tr><td colspan="2">${esc(f)}</td></tr>`).join("")}<tr><td>Product code</td><td>${esc(s.sku)}</td></tr></table></div></div>`;
+  <div class="spec"><table><tr><td>Size</td><td>${esc(s.size)}</td></tr>${dims}${s.boxes?`<tr><td>Boxes</td><td>${esc(s.boxes)}</td></tr>`:""}${g.facts.map(f=>`<tr><td colspan="2">${esc(f)}</td></tr>`).join("")}<tr><td>Product code</td><td>${esc(s.sku)}</td></tr><tr><td>Stock checked</td><td>${esc(checkedOn(s))}</td></tr></table></div></div>`;
 }
 function closeModal(){$("ovl").classList.remove("open");document.body.style.overflow="";}
 
@@ -328,7 +331,7 @@ function totals(){let fr=0,sv=0;cart.forEach(l=>{const x=find(l.sku);if(!x)retur
 function renderOrder(){
   if(!cart.length){$("lines").innerHTML=`<p class="note">Your order is empty. Choose a size to start browsing.</p>`;$("totals").innerHTML="";return}
   $("lines").innerHTML=cart.map((l,i)=>{const x=find(l.sku);if(!x)return"";const {g,s}=x;const out=!avail(s);
-    return `<div class="line"><img src="${esc(s.img||g.img||"")}" alt=""><div><div class="nm">${esc(g.name)}</div><div class="note">${esc(s.size)} · ${esc(s.sku)}</div>
+    return `<div class="line"><img src="${esc(s.img||g.img||"")}" alt=""><div><div class="nm">${esc(g.name)}</div><div class="note">${esc(s.size)} · ${esc(s.sku)} · Stock checked: ${esc(checkedOn(s))}</div>
     ${out?`<div class="warn">This size has just sold out at our supplier. Please remove it or ask the team.</div>`:""}
     <div class="row">${s.disc?`<select data-i="${i}" class="lb" aria-label="Price option"><option value="1" ${l.bundle?"selected":""}>With an Emma mattress (save ${s.disc}%)</option><option value="0" ${l.bundle?"":"selected"}>Frame only</option></select>`:`<span class="note">Frame only</span>`}
     ${l.bundle?`<input data-i="${i}" class="lm" placeholder="Which Emma mattress?" value="${esc(l.mattress||"")}" aria-label="Emma mattress for this frame">`:""}
