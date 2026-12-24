@@ -166,7 +166,7 @@ footer .wrap{padding-block:20px;font-size:13.5px;color:var(--muted);max-width:12
     </div>
     <div>
       <div class="ladder" id="ladder"></div>
-      <div class="ladder-cap">Savings on the frame, by bed. The biggest savings are on our Willis &amp; Gambier beds.</div>
+      <div class="ladder-cap">Savings on the frame, by bed.</div>
     </div>
   </div></div>
   <div class="gate"><div class="wrap">
@@ -270,9 +270,9 @@ function load(){
 }
 
 function renderHome(){
-  const tiers=[10,20,30,40,50,60];
+  const tiers=[10,20,30,40,50];
   const cnt={};live().forEach(g=>sizesOf(g).forEach(s=>cnt[s.disc]=(cnt[s.disc]||0)+1));
-  $("ladder").innerHTML=tiers.map(t=>`<div style="height:${20+t*1.3}%" title="${cnt[t]||0} frames">${t}%</div>`).join("");
+  $("ladder").innerHTML=tiers.map(t=>`<div style="height:${20+t*1.6}%" title="${cnt[t]||0} frames">${t}%</div>`).join("");
   $("seg").innerHTML=SIZES.map(s=>`<button data-s="${s.id}" class="${st.size===s.k?"on":""}">${s.k}</button>`).join("");
   $("sizes").innerHTML=SIZES.map(s=>{
     const set=live().map(g=>g.sizes.find(x=>x.size===s.k&&avail(x))).filter(Boolean);
