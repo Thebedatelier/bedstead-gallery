@@ -161,12 +161,12 @@ footer .wrap{padding-block:20px;font-size:13.5px;color:var(--muted);max-width:12
 <section id="vHome">
   <div class="hero"><div class="wrap">
     <div>
-      <h1>Buy your frame with an Emma mattress and save up to 35%</h1>
+      <h1>Buy your frame with an Emma mattress and save 30% or more on most frames</h1>
       <p>Every frame here is in stock with our supplier today. The green price is what you pay when you buy the frame with an Emma mattress of the same size. You can also buy the frame on its own.</p>
     </div>
     <div>
       <div class="ladder" id="ladder"></div>
-      <div class="ladder-cap">Savings on the frame, by bed. The biggest savings are on our Willis &amp; Gambier beds and on super king frames.</div>
+      <div class="ladder-cap">Savings on the frame, by bed.</div>
     </div>
   </div></div>
   <div class="gate"><div class="wrap">
@@ -270,9 +270,9 @@ function load(){
 }
 
 function renderHome(){
-  const tiers=[10,15,20,25,30,35];
+  const tiers=[10,20,30,40,50];
   const cnt={};live().forEach(g=>sizesOf(g).forEach(s=>cnt[s.disc]=(cnt[s.disc]||0)+1));
-  $("ladder").innerHTML=tiers.map(t=>`<div style="height:${20+t*2}%" title="${cnt[t]||0} frames">${t}%</div>`).join("");
+  $("ladder").innerHTML=tiers.map(t=>`<div style="height:${20+t*1.6}%" title="${cnt[t]||0} frames">${t}%</div>`).join("");
   $("seg").innerHTML=SIZES.map(s=>`<button data-s="${s.id}" class="${st.size===s.k?"on":""}">${s.k}</button>`).join("");
   $("sizes").innerHTML=SIZES.map(s=>{
     const set=live().map(g=>g.sizes.find(x=>x.size===s.k&&avail(x))).filter(Boolean);
