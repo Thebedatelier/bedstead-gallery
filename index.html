@@ -156,8 +156,15 @@ footer .wrap{padding-block:20px;font-size:13.5px;color:var(--muted);max-width:12
 </style>
 </head>
 <body>
-<!-- Boxing Day Sale banner: delete this block to end the sale -->
-<aside class="sale" aria-label="Boxing Day Sale"><div class="wrap"><b>Boxing Day Sale</b><span>30% or more off most frames when you buy an Emma mattress</span></div></aside>
+<!-- Boxing Day Sale banner: hides itself after data-ends (UK time) -->
+<aside class="sale" id="sale" data-ends="2027-01-01T00:00:00Z" aria-label="Boxing Day Sale"><div class="wrap"><b>Boxing Day Sale</b><span>30% or more off most frames when you buy an Emma mattress. Ends 31 December.</span></div></aside>
+<script>
+{
+const sale=document.getElementById("sale");
+const checkSale=()=>{sale.hidden=Date.now()>=Date.parse(sale.dataset.ends)};
+checkSale();setInterval(checkSale,60000); // showroom tablets can stay open overnight
+}
+</script>
 <header><div class="wrap">
   <button class="brand" id="home"><b>The Bedstead Gallery</b><small>Bed frames at Emma Sleep Guildford</small></button>
   <nav class="seg" id="seg" aria-label="Bed size"></nav>
