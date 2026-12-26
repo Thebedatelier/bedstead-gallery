@@ -24,6 +24,11 @@ h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:500;margin:0;line-height
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 
+.sale{background:#8E2F22;color:#FFF6EE;text-align:center}
+.sale .wrap{display:flex;align-items:baseline;justify-content:center;gap:2px 16px;flex-wrap:wrap;padding-block:11px}
+.sale b{font-family:Fraunces,Georgia,serif;font-size:24px;font-weight:600;line-height:1.2}
+.sale span{font-size:15.5px;font-weight:500}
+
 header{position:sticky;top:0;z-index:40;background:var(--card);border-bottom:1px solid var(--line)}
 header .wrap{display:flex;align-items:center;gap:14px;padding-block:10px;flex-wrap:wrap}
 .brand{background:none;border:0;padding:4px 0;text-align:left;margin-right:auto}
@@ -151,6 +156,15 @@ footer .wrap{padding-block:20px;font-size:13.5px;color:var(--muted);max-width:12
 </style>
 </head>
 <body>
+<!-- Boxing Day Sale banner: hides itself after data-ends (UK time) -->
+<aside class="sale" id="sale" data-ends="2027-01-01T00:00:00Z" aria-label="Boxing Day Sale"><div class="wrap"><b>Boxing Day Sale</b><span>30% or more off most frames when you buy an Emma mattress. Ends 31 December.</span></div></aside>
+<script>
+{
+const sale=document.getElementById("sale");
+const checkSale=()=>{sale.hidden=Date.now()>=Date.parse(sale.dataset.ends)};
+checkSale();setInterval(checkSale,60000); // showroom tablets can stay open overnight
+}
+</script>
 <header><div class="wrap">
   <button class="brand" id="home"><b>The Bedstead Gallery</b><small>Bed frames at Emma Sleep Guildford</small></button>
   <nav class="seg" id="seg" aria-label="Bed size"></nav>
