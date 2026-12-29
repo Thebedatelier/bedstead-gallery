@@ -20,13 +20,13 @@ for page in range(1, 6):
                 avail[v["sku"]] = bool(v.get("available"))
 missing = skus - set(avail)
 for s in missing:
-    avail[s] = False  # not on the website any more: hide it
+    avail[s] = False  # not on the website any more: listed in "gone" so the page hides it instead of showing "Out of stock"
 if len(avail) - len(missing) < 0.75 * len(skus):
     raise SystemExit(f"Feed looks incomplete ({len(avail)-len(missing)} of {len(skus)} SKUs found); stock.json left unchanged")
 for s in birlea_skus:
     avail[s] = bool(birlea.get(s, False))
 old = json.load(open("stock.json")).get("available", {})
 out = {"checked": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-       "source": "thebedatelier.co.uk product feed", "available": dict(sorted(avail.items()))}
+       "source": "thebedatelier.co.uk product feed", "available": dict(sorted(avail.items())), "gone": sorted(missing)}
 json.dump(out, open("stock.json", "w"), separators=(",", ":"))
 print(f"{sum(avail.values())} of {len(avail)} sizes available; {sum(old.get(k)!=v for k,v in avail.items())} changed")
