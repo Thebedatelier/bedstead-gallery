@@ -77,6 +77,13 @@ header .wrap{display:flex;align-items:center;gap:14px;padding-block:10px;flex-wr
 .ph img{width:100%;height:100%;object-fit:contain;padding:10px}
 .badge{position:absolute;top:10px;left:10px;background:var(--pinebg);color:#F2F7F4;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px}
 .badge.wg{left:auto;right:10px;background:#262019}
+.badge.out{background:#6B2A1D;color:#FFF6EE}
+.cardp.isout .ph img{opacity:.55}
+.oos{color:var(--rust);font-weight:600;font-size:14px}
+.oosbox{border:1.5px solid var(--rust);border-radius:12px;padding:12px 14px}
+.oosbox b{display:block;color:var(--rust)}
+.szs button.o{border-style:dashed;color:var(--muted)}
+.szs button small{display:block;font-size:12px;font-weight:600;color:var(--rust)}
 .cb{padding:13px 15px 15px;display:flex;flex-direction:column;gap:6px;flex:1}
 .cb .nm{font-family:Fraunces,Georgia,serif;font-size:18px;line-height:1.25}
 .cb .sub{font-size:13.5px;color:var(--muted)}
@@ -176,7 +183,7 @@ checkSale();setInterval(checkSale,60000); // showroom tablets can stay open over
   <div class="hero"><div class="wrap">
     <div>
       <h1>Buy your frame with an Emma mattress and save 30% or more on most frames</h1>
-      <p>Every frame here is in stock with our supplier today. The green price is what you pay when you buy the frame with an Emma mattress of the same size. You can also buy the frame on its own.</p>
+      <p>The green price is what you pay when you buy the frame with an Emma mattress of the same size. You can also buy the frame on its own.</p>
     </div>
     <div>
       <div class="ladder" id="ladder"></div>
@@ -185,7 +192,7 @@ checkSale();setInterval(checkSale,60000); // showroom tablets can stay open over
   </div></div>
   <div class="gate"><div class="wrap">
     <h2>Which size are you after?</h2>
-    <p>Choose a size and you will only see frames that come in it and can be delivered.</p>
+    <p>Choose a size and you will only see frames that come in it. Frames in stock are listed first.</p>
     <div class="sizes" id="sizes"></div>
     <div class="info">
       <div><b>Delivery £60 per frame</b>Flat rate to your home, wherever you are in mainland England and Wales.</div>
@@ -265,43 +272,52 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const gbp=n=>"£"+Number(n).toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2});
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let CAT=[],AV={},checked=null,checkedBirlea=null;
+let CAT=[],AV={},GONE=new Set(),DUE={},checked=null,checkedBirlea=null;
 const st={size:null,q:"",style:"",colour:"",mat:"",sort:"lo"};
 let cart=store.get("bg-cart",[]);
 
 const avail=s=>AV[s.sku]===true;
-const sizesOf=(g)=>g.sizes.filter(avail);
+const shown=s=>avail(s)||!GONE.has(s.sku); // out of stock is shown; no longer sold is hidden
+const sizesOf=g=>g.sizes.filter(shown);
+const inStock=g=>g.sizes.filter(avail);
 // Birlea-only sizes are checked by hand (stock_birlea.json), so they carry their own date
 const day=(d,time)=>new Date(d).toLocaleString("en-GB",{timeZone:"Europe/London",weekday:"short",day:"numeric",month:"short",...(time?{hour:"2-digit",minute:"2-digit"}:{})});
 const checkedOn=s=>s.src==="birlea"?(checkedBirlea?day(checkedBirlea):"Ask the team"):(checked?day(checked,true):"Ask the team");
+// Back-in-stock dates are read by hand from the Birlea portal (restock.json). A date that has passed is not shown.
+const today=()=>new Date().toLocaleDateString("en-CA",{timeZone:"Europe/London"});
+const due=s=>{const d=DUE[s.sku];return d&&d.due>=today()?d:null};
+const dueDay=d=>new Date(d+"T12:00:00Z").toLocaleDateString("en-GB",{timeZone:"Europe/London",day:"numeric",month:"short",year:"numeric"});
+const dueText=s=>{const d=due(s);return d?`Due back ${dueDay(d.due)} (checked ${day(d.checked)})`:"Ask us for a date"};
 const live=()=>CAT.filter(g=>sizesOf(g).length);
 
 function load(){
-  Promise.all([fetch("catalogue.json").then(r=>r.json()),fetch("stock.json").then(r=>r.json()),fetch("stock_birlea.json").then(r=>r.ok?r.json():{}).catch(()=>({}))]).then(([c,s,b])=>{
-    CAT=c;AV=s.available||{};checked=s.checked;checkedBirlea=b.checked||null;
-    const n=live().reduce((a,g)=>a+sizesOf(g).length,0);
-    const nb=live().reduce((a,g)=>a+sizesOf(g).filter(x=>x.src==="birlea").length,0);
-    $("stockNote").textContent=`Showing ${live().length} frames in ${n} sizes that our supplier has in stock.`+(checked?` ${n-nb} sizes were checked ${day(checked,true)}.`:"")+(nb&&checkedBirlea?` The other ${nb} were last checked ${day(checkedBirlea)}.`:"")+" Sold-out frames are hidden. Stock moves daily, so the store confirms before taking payment.";
+  Promise.all([fetch("catalogue.json").then(r=>r.json()),fetch("stock.json").then(r=>r.json()),fetch("stock_birlea.json").then(r=>r.ok?r.json():{}).catch(()=>({})),fetch("restock.json").then(r=>r.ok?r.json():{}).catch(()=>({}))]).then(([c,s,b,d])=>{
+    CAT=c;AV=s.available||{};GONE=new Set([...(s.gone||[]),...(b.gone||[])]);DUE=d.due||{};checked=s.checked;checkedBirlea=b.checked||null;
+    const n=live().reduce((a,g)=>a+inStock(g).length,0);
+    const no=live().reduce((a,g)=>a+sizesOf(g).length,0)-n;
+    const nb=live().reduce((a,g)=>a+inStock(g).filter(x=>x.src==="birlea").length,0);
+    $("stockNote").textContent=`Showing ${live().length} frames: ${n} sizes in stock with our supplier and ${no} out of stock.`+(checked?` ${n-nb} in-stock sizes were checked ${day(checked,true)}.`:"")+(nb&&checkedBirlea?` The other ${nb} were last checked ${day(checkedBirlea)}.`:"")+" Back-in-stock dates are our supplier's estimates and can change. Stock moves daily, so the store confirms before taking payment.";
     renderHome();route();renderCartN();
   }).catch(()=>{$("stockNote").textContent="The range could not be loaded. Please ask a member of the team.";});
 }
 
 function renderHome(){
   const tiers=[10,20,30,40,50];
-  const cnt={};live().forEach(g=>sizesOf(g).forEach(s=>cnt[s.disc]=(cnt[s.disc]||0)+1));
+  const cnt={};live().forEach(g=>inStock(g).forEach(s=>cnt[s.disc]=(cnt[s.disc]||0)+1));
   $("ladder").innerHTML=tiers.map(t=>`<div style="height:${20+t*1.6}%" title="${cnt[t]||0} frames">${t}%</div>`).join("");
   $("seg").innerHTML=SIZES.map(s=>`<button data-s="${s.id}" class="${st.size===s.k?"on":""}">${s.k}</button>`).join("");
   $("sizes").innerHTML=SIZES.map(s=>{
     const set=live().map(g=>g.sizes.find(x=>x.size===s.k&&avail(x))).filter(Boolean);
+    const no=live().filter(g=>g.sizes.some(x=>x.size===s.k&&shown(x)&&!avail(x))).length;
     const from=set.length?Math.min(...set.map(x=>x.bundle)):null;
-    return `<button class="sizecard" data-s="${s.id}"><span class="dim">${s.d}</span><span class="nm">${s.k}</span><span class="ct">${set.length} frames in stock</span>${from?`<span class="from">With a mattress from ${gbp(from)}</span>`:""}</button>`}).join("");
+    return `<button class="sizecard" data-s="${s.id}"><span class="dim">${s.d}</span><span class="nm">${s.k}</span><span class="ct">${set.length} frames in stock${no?`, ${no} out of stock`:""}</span>${from?`<span class="from">With a mattress from ${gbp(from)}</span>`:""}</button>`}).join("");
 }
 
 function opts(el,label,vals,cur){el.innerHTML=`<option value="">${label}</option>`+vals.map(v=>`<option ${v===cur?"selected":""}>${esc(v)}</option>`).join("");}
 function renderBrowse(){
   const S=SIZES.find(s=>s.k===st.size);
   $("crumb").textContent=`${S.k} frames, ${S.d}`;
-  const base=live().filter(g=>g.sizes.some(x=>x.size===st.size&&avail(x)));
+  const base=live().filter(g=>g.sizes.some(x=>x.size===st.size&&shown(x)));
   const uniq=f=>[...new Set(base.map(f).filter(Boolean))].sort();
   opts($("fStyle"),"All styles",uniq(g=>g.style),st.style);opts($("fColour"),"All colours",uniq(g=>g.colour),st.colour);opts($("fMat"),"All materials",uniq(g=>g.material),st.mat);
   $("fSort").value=st.sort;$("q").value=st.q;
@@ -309,12 +325,13 @@ function renderBrowse(){
   let L=base.filter(g=>(!st.style||g.style===st.style)&&(!st.colour||g.colour===st.colour)&&(!st.mat||g.material===st.mat)&&(!q||g.name.toLowerCase().includes(q)))
    .map(g=>({g,s:g.sizes.find(x=>x.size===st.size)}));
   const so={lo:(a,b)=>a.s.bundle-b.s.bundle,hi:(a,b)=>b.s.bundle-a.s.bundle,save:(a,b)=>(b.s.rrp-b.s.bundle)-(a.s.rrp-a.s.bundle),az:(a,b)=>a.g.name.localeCompare(b.g.name)};
-  L.sort(so[st.sort]);
-  $("count").textContent=`${L.length} of ${base.length} frames`;
+  L.sort((a,b)=>avail(b.s)-avail(a.s)||so[st.sort](a,b)); // in stock first
+  $("count").textContent=`${L.length} of ${base.length} frames, ${L.filter(x=>avail(x.s)).length} in stock`;
   $("empty").classList.toggle("hide",L.length>0);
-  $("grid").innerHTML=L.map(({g,s})=>`<button class="cardp" data-g="${esc(g.id)}">
-    <div class="ph">${s.img||g.img?`<img loading="lazy" src="${esc(s.img||g.img)}" alt="">`:""}${s.disc?`<span class="badge">Save ${s.disc}%</span>`:""}${g.wg?`<span class="badge wg">Willis &amp; Gambier</span>`:""}</div>
+  $("grid").innerHTML=L.map(({g,s})=>`<button class="cardp${avail(s)?"":" isout"}" data-g="${esc(g.id)}">
+    <div class="ph">${s.img||g.img?`<img loading="lazy" src="${esc(s.img||g.img)}" alt="">`:""}${avail(s)?(s.disc?`<span class="badge">Save ${s.disc}%</span>`:""):`<span class="badge out">Out of stock</span>`}${g.wg?`<span class="badge wg">Willis &amp; Gambier</span>`:""}</div>
     <div class="cb"><span class="nm">${esc(g.name)}</span><span class="sub">${esc([g.colour,g.material,g.style].filter(Boolean).join(" · "))}</span>
+    ${avail(s)?"":`<span class="oos">${esc(dueText(s))}</span>`}
     <div class="pr">${s.disc?`<div class="with">${gbp(s.bundle)} <small>with an Emma mattress</small></div><div class="alone">Frame only ${gbp(s.rrp)}</div>`:`<div class="with" style="color:inherit">${gbp(s.rrp)}</div><div class="alone">Same price with or without a mattress</div>`}</div></div></button>`).join("");
 }
 
@@ -329,10 +346,11 @@ function renderModal(){
   const dims=s.dims?`<tr><td>Width</td><td>${esc(s.dims[0])}</td></tr><tr><td>Length</td><td>${esc(s.dims[1])}</td></tr><tr><td>Height</td><td>${esc(s.dims[2])}</td></tr>`:"";
   $("mc").innerHTML=`<div class="mtop"><div class="mimg">${s.img||g.img?`<img src="${esc(s.img||g.img)}" alt="${esc(g.name)}">`:""}</div>
   <div class="minfo"><h2 id="mName">${esc(g.name)}</h2><div class="msub">${esc([g.colour,g.material,g.style].filter(Boolean).join(" · "))}</div>
-  <div class="szs" role="group" aria-label="Size">${av.map(x=>`<button data-sz="${esc(x.size)}" class="${x===s?"on":""}">${esc(x.size)}</button>`).join("")}</div>
+  <div class="szs" role="group" aria-label="Size">${av.map(x=>`<button data-sz="${esc(x.size)}" class="${x===s?"on":""}${avail(x)?"":" o"}">${esc(x.size)}${avail(x)?"":"<small>Out of stock</small>"}</button>`).join("")}</div>
   ${s.disc?`<label class="opt ${M.bundle?"on":""}"><input type="radio" name="bo" value="1" ${M.bundle?"checked":""}><span class="t"><b>With an Emma ${esc(s.size.toLowerCase())} mattress</b><span>You save ${gbp(save)} (${s.disc}%) on the frame</span></span><span class="p">${gbp(s.bundle)}</span></label>`:""}
   <label class="opt ${M.bundle&&s.disc?"":"on"}"><input type="radio" name="bo" value="0" ${M.bundle&&s.disc?"":"checked"}><span class="t"><b>Frame only</b><span>${s.disc?"No mattress needed":"This frame has no mattress saving"}</span></span><span class="p">${gbp(s.rrp)}</span></label>
-  <button class="primary" id="add">Add to order</button><span class="note" id="addMsg">Plus £${CONFIG.deliveryFee} delivery. The mattress itself is priced separately.</span></div></div>
+  ${avail(s)?"":`<div class="oosbox"><b>Out of stock</b>${esc(dueText(s))}${due(s)?". This is our supplier's estimate and can change.":""}</div>`}
+  <button class="primary" id="add" ${avail(s)?"":"disabled"}>${avail(s)?"Add to order":"Out of stock"}</button><span class="note" id="addMsg">Plus £${CONFIG.deliveryFee} delivery. The mattress itself is priced separately.</span></div></div>
   <div class="mbody"><div>${g.desc.map(p=>`<p>${esc(p)}</p>`).join("")}${g.bullets.length?`<ul>${g.bullets.map(b=>`<li>${esc(b)}</li>`).join("")}</ul>`:""}</div>
   <div class="spec"><table><tr><td>Size</td><td>${esc(s.size)}</td></tr>${dims}${s.boxes?`<tr><td>Boxes</td><td>${esc(s.boxes)}</td></tr>`:""}${g.facts.map(f=>`<tr><td colspan="2">${esc(f)}</td></tr>`).join("")}<tr><td>Product code</td><td>${esc(s.sku)}</td></tr><tr><td>Stock checked</td><td>${esc(checkedOn(s))}</td></tr></table></div></div>`;
 }
@@ -346,7 +364,7 @@ function renderOrder(){
   if(!cart.length){$("lines").innerHTML=`<p class="note">Your order is empty. Choose a size to start browsing.</p>`;$("totals").innerHTML="";return}
   $("lines").innerHTML=cart.map((l,i)=>{const x=find(l.sku);if(!x)return"";const {g,s}=x;const out=!avail(s);
     return `<div class="line"><img src="${esc(s.img||g.img||"")}" alt=""><div><div class="nm">${esc(g.name)}</div><div class="note">${esc(s.size)} · ${esc(s.sku)} · Stock checked: ${esc(checkedOn(s))}</div>
-    ${out?`<div class="warn">This size has just sold out at our supplier. Please remove it or ask the team.</div>`:""}
+    ${out?`<div class="warn">This size is out of stock at our supplier. ${esc(dueText(s))}. Please remove it or ask the team.</div>`:""}
     <div class="row">${s.disc?`<select data-i="${i}" class="lb" aria-label="Price option"><option value="1" ${l.bundle?"selected":""}>With an Emma mattress (save ${s.disc}%)</option><option value="0" ${l.bundle?"":"selected"}>Frame only</option></select>`:`<span class="note">Frame only</span>`}
     ${l.bundle?`<input data-i="${i}" class="lm" placeholder="Which Emma mattress?" value="${esc(l.mattress||"")}" aria-label="Emma mattress for this frame">`:""}
     <span class="amt">${gbp(l.bundle?s.bundle:s.rrp)}</span><button class="link" data-rm="${i}">Remove</button></div></div></div>`}).join("");
@@ -356,7 +374,7 @@ function renderOrder(){
 }
 function orderText(ref,c){
   const t=totals();
-  const L=cart.map((l,i)=>{const {g,s}=find(l.sku);return `${i+1}. ${g.name} | ${s.size} | ${s.sku}\n   ${l.bundle?`With Emma mattress (${s.disc}% off): ${gbp(s.bundle)} (frame-only ${gbp(s.rrp)}). Mattress: ${l.mattress||"not stated"}`:`Frame only: ${gbp(s.rrp)}`}${avail(s)?"":"\n   WARNING: showed as sold out when sent"}`}).join("\n");
+  const L=cart.map((l,i)=>{const {g,s}=find(l.sku);return `${i+1}. ${g.name} | ${s.size} | ${s.sku}\n   ${l.bundle?`With Emma mattress (${s.disc}% off): ${gbp(s.bundle)} (frame-only ${gbp(s.rrp)}). Mattress: ${l.mattress||"not stated"}`:`Frame only: ${gbp(s.rrp)}`}${avail(s)?"":"\n   WARNING: showed as out of stock when sent"}`}).join("\n");
   return `Bedstead Gallery order ${ref}\nSent ${new Date().toLocaleString("en-GB")}\n\nCUSTOMER\n${c.fn}\n${c.ph}\n${c.em}\n${[c.a1,c.a2,c.tw,c.pc].filter(Boolean).join(", ")}\nEarliest delivery: ${c.dd||"not given"}\nServed by: ${c.st||"not given"}\nNotes: ${c.nt||"none"}\n\nFRAMES\n${L}\n\nFrames ${gbp(t.fr)}\nDelivery ${cart.length} x £${CONFIG.deliveryFee} = ${gbp(t.del)}\nTOTAL ${gbp(t.fr+t.del)} (inc VAT, mattress not included)\n\nStock last checked: ${checked||"unknown"}. Confirm stock at Birlea before taking payment.`;
 }
 function submit(e){
