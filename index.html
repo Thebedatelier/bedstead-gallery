@@ -37,6 +37,12 @@ header .wrap{display:flex;align-items:center;gap:14px;padding-block:10px;flex-wr
 .seg{display:flex;gap:4px;flex-wrap:wrap}
 .seg button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 14px;min-height:44px;font-size:14.5px;font-weight:600;color:var(--muted)}
 .seg button.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.gs{flex:0 1 230px}
+.gs input{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:9px 16px;min-height:44px;font-size:16px}
+@media(max-width:1100px){.gs{flex:1 1 160px}}
+.szl{font-size:13.5px;display:flex;flex-wrap:wrap;gap:4px 6px}
+.szl span{border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-weight:600}
+.szl .o{border-style:dashed;color:var(--rust)}
 .cartbtn{display:flex;align-items:center;gap:8px;border:0;background:var(--pinebg);color:#F2F7F4;border-radius:999px;padding:10px 16px;min-height:44px;font-weight:700}
 .cartbtn span{background:#F2F7F4;color:#24493B;border-radius:999px;min-width:22px;padding:0 6px;font-size:13px;text-align:center}
 
@@ -175,6 +181,7 @@ checkSale();setInterval(checkSale,60000); // showroom tablets can stay open over
 <header><div class="wrap">
   <button class="brand" id="home"><b>The Bedstead Gallery</b><small>Bed frames at Emma Sleep Guildford</small></button>
   <nav class="seg" id="seg" aria-label="Bed size"></nav>
+  <form class="gs" id="gsf" role="search"><input id="gs" type="search" placeholder="Search all beds" aria-label="Search all beds, any size" autocomplete="off" enterkeyhint="search"></form>
   <button class="cartbtn" id="cartBtn">Your order <span id="cartN">0</span></button>
 </div></header>
 
@@ -205,7 +212,7 @@ checkSale();setInterval(checkSale,60000); // showroom tablets can stay open over
 <section id="vBrowse" class="hide"><div class="wrap">
   <div class="crumb"><h2 id="crumb"></h2><button class="link" id="back">Change size</button></div>
   <div class="filters">
-    <input id="q" type="search" placeholder="Search frames" aria-label="Search frames">
+    <input id="q" type="search" placeholder="Search this size" aria-label="Search this size">
     <select id="fStyle" aria-label="Style"></select>
     <select id="fColour" aria-label="Colour"></select>
     <select id="fMat" aria-label="Material"></select>
@@ -215,6 +222,12 @@ checkSale();setInterval(checkSale,60000); // showroom tablets can stay open over
   </div>
   <div class="grid" id="grid"></div>
   <div class="empty hide" id="empty">No frames match those filters. Clear a filter, or ask a member of the team.</div>
+</div></section>
+
+<section id="vSearch" class="hide"><div class="wrap">
+  <div class="crumb"><h2 id="sTitle">Search all beds</h2></div>
+  <div class="filters"><span class="note" id="sCount" aria-live="polite"></span></div>
+  <div class="grid" id="sGrid"></div>
 </div></section>
 
 <section id="vOrder" class="hide order"><div class="wrap">
@@ -273,7 +286,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const gbp=n=>"£"+Number(n).toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2});
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let CAT=[],AV={},GONE=new Set(),DUE={},checked=null,checkedBirlea=null;
-const st={size:null,q:"",style:"",colour:"",mat:"",sort:"lo"};
+const st={size:null,q:"",style:"",colour:"",mat:"",sort:"lo",gq:""};
 let cart=store.get("bg-cart",[]);
 
 const avail=s=>AV[s.sku]===true;
@@ -335,10 +348,29 @@ function renderBrowse(){
     <div class="pr">${s.disc?`<div class="with">${gbp(s.bundle)} <small>with an Emma mattress</small></div><div class="alone">Frame only ${gbp(s.rrp)}</div>`:`<div class="with" style="color:inherit">${gbp(s.rrp)}</div><div class="alone">Same price with or without a mattress</div>`}</div></div></button>`).join("");
 }
 
+// Search across every bed and size: each word must appear in the name, colour, material, style or a product code
+function renderSearch(){
+  const words=st.gq.toLowerCase().split(/\s+/).filter(Boolean);
+  const T=g=>[g.name,g.colour,g.material,g.style,...sizesOf(g).map(s=>s.sku)].join(" ").toLowerCase();
+  const L=words.length?live().filter(g=>{const t=T(g);return words.every(w=>t.includes(w))}):[];
+  L.sort((a,b)=>(inStock(b).length>0)-(inStock(a).length>0)||a.name.localeCompare(b.name));
+  $("sTitle").textContent=words.length?`Results for "${st.gq.trim()}"`:"Search all beds";
+  $("sCount").textContent=!words.length?"Type a bed name, colour, material or product code.":L.length?`${L.length} bed${L.length===1?"":"s"} found. Choose one to see prices for each size.`:"No beds match. Check the spelling, or try part of the name.";
+  $("sGrid").innerHTML=L.map(g=>{
+    const all=SIZES.map(z=>g.sizes.find(x=>x.size===z.k&&shown(x))).filter(Boolean),ok=all.filter(avail);
+    const hit=all.find(x=>words.includes(x.sku.toLowerCase()));
+    const low=(ok.length?ok:all).reduce((a,b)=>b.bundle<a.bundle?b:a);
+    return `<button class="cardp${ok.length?"":" isout"}" data-g="${esc(g.id)}" data-z="${esc((hit||ok[0]||all[0]).size)}">
+    <div class="ph">${low.img||g.img?`<img loading="lazy" src="${esc(low.img||g.img)}" alt="">`:""}${ok.length?"":`<span class="badge out">Out of stock</span>`}${g.wg?`<span class="badge wg">Willis &amp; Gambier</span>`:""}</div>
+    <div class="cb"><span class="nm">${esc(g.name)}</span><span class="sub">${esc([g.colour,g.material,g.style].filter(Boolean).join(" · "))}</span>
+    <div class="szl">${all.map(x=>`<span class="${avail(x)?"":"o"}">${esc(x.size)}${avail(x)?"":": out of stock"}</span>`).join("")}</div>
+    <div class="pr"><div class="with"><small>From</small> ${gbp(low.bundle)}${low.disc?" <small>with an Emma mattress</small>":""}</div><div class="alone">Frame only ${gbp(low.rrp)}</div></div></div></button>`}).join("");
+}
+
 let M={g:null,s:null,bundle:true};
 function openModal(id,size){
   const g=CAT.find(x=>x.id===id);if(!g)return;
-  const av=sizesOf(g);M.g=g;M.s=av.find(x=>x.size===(size||st.size))||av[0];M.bundle=true;renderModal();
+  const av=sizesOf(g);M.g=g;M.s=av.find(x=>x.size===(size||st.size))||av.find(avail)||av[0];M.bundle=true;renderModal();
   $("ovl").classList.add("open");document.body.style.overflow="hidden";$("mx").focus();
 }
 function renderModal(){
@@ -409,16 +441,17 @@ function submit(e){
 function route(){
   const h=location.hash.slice(1);
   const S=SIZES.find(s=>s.id===h);
-  $("vHome").classList.toggle("hide",!!(S||h==="order"));$("vBrowse").classList.toggle("hide",!S);$("vOrder").classList.toggle("hide",h!=="order");
+  $("vHome").classList.toggle("hide",!!(S||h==="order"||h==="search"));$("vSearch").classList.toggle("hide",h!=="search");$("vBrowse").classList.toggle("hide",!S);$("vOrder").classList.toggle("hide",h!=="order");
   st.size=S?S.k:null;
   document.querySelectorAll("#seg button").forEach(b=>b.classList.toggle("on",b.dataset.s===h));
-  if(S)renderBrowse();if(h==="order")renderOrder();
+  $("gs").value=h==="search"?st.gq:"";
+  if(S)renderBrowse();if(h==="search")renderSearch();if(h==="order")renderOrder();
   window.scrollTo(0,0);
 }
 
 document.addEventListener("click",e=>{
   const sb=e.target.closest("[data-s]");if(sb){location.hash=sb.dataset.s;return}
-  const card=e.target.closest(".cardp");if(card){openModal(card.dataset.g);return}
+  const card=e.target.closest(".cardp");if(card){openModal(card.dataset.g,card.dataset.z);return}
   const sz=e.target.closest("[data-sz]");if(sz){M.s=sizesOf(M.g).find(x=>x.size===sz.dataset.sz);renderModal();return}
   if(e.target.id==="add"){cart.push({sku:M.s.sku,bundle:M.bundle&&M.s.disc>0,mattress:""});save();$("addMsg").innerHTML=`<span class="added">Added.</span> <button class="link" id="goOrder">View your order</button>`;return}
   if(e.target.id==="goOrder"){closeModal();location.hash="order";return}
@@ -436,6 +469,8 @@ $("cartBtn").onclick=()=>{location.hash="order";};
 $("mx").onclick=closeModal;
 $("ovl").addEventListener("click",e=>{if(e.target.id==="ovl")closeModal()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+$("gs").addEventListener("input",e=>{st.gq=e.target.value;if(location.hash==="#search")renderSearch();else if(st.gq.trim())location.hash="search";});
+$("gsf").addEventListener("submit",e=>{e.preventDefault();$("gs").blur();}); // hides the tablet keyboard
 $("q").addEventListener("input",e=>{st.q=e.target.value;renderBrowse();$("q").focus()});
 [["fStyle","style"],["fColour","colour"],["fMat","mat"],["fSort","sort"]].forEach(([id,k])=>$(id).addEventListener("change",e=>{st[k]=e.target.value;renderBrowse()}));
 $("reset").onclick=()=>{Object.assign(st,{q:"",style:"",colour:"",mat:"",sort:"lo"});renderBrowse()};
